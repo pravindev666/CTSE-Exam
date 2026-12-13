@@ -47,12 +47,18 @@ def main():
     shutil.copy2(os.path.join(SRC_VENDOR, "marked.min.js"), os.path.join(OUT_DIR, "vendor", "marked.min.js"))
     shutil.copy2(os.path.join(SRC_VENDOR, "purify.min.js"), os.path.join(OUT_DIR, "vendor", "purify.min.js"))
 
-    # 2. Extract App CSS and enhance table wrapping, dynamic responsive widths, & TOC toggle
+    # 2. Extract App CSS and align drawer/overflow/z-index with working TNPSC_Tablet_Bundle
     styles = re.findall(r"<style[^>]*>([\s\S]*?)</style>", raw)
     assert len(styles) == 2, f"Expected 2 <style> blocks, got {len(styles)}"
-    app_css = styles[1].strip() + """
+    app_css = styles[1].strip()
+    app_css += """
 
-/* --- Cloudflare Pages / PWA: Table readability, TOC toggle & dynamic screen scaling --- */
+/* --- Cloudflare Pages / PWA: Table readability, TOC toggle & Tablet-proven drawer --- */
+.topbar { z-index: 200; }
+.sidebar { z-index: 150; }
+.drawer-backdrop { z-index: 140; }
+.article { overflow-x: clip; }
+#btn-menu, .nav-item { touch-action: manipulation; }
 .article table, .article th, .article td { overflow-wrap: normal; word-break: normal; }
 .article th { white-space: normal; }
 body.toc-hidden .right-toc { display: none; }
@@ -64,8 +70,8 @@ body.toc-hidden.sidebar-hidden { --content-max: 1360px; }
 @media (min-width: 1520px) { :root { --content-max: 1060px; } }
 @media (max-width: 1279px) { #btn-toc { display: none; } }
 @media (max-width: 1024px) {
-  .sidebar { transform: translateX(-100%); }
-  body.drawer-open .sidebar { transform: translateX(0); }
+  .sidebar { transform: translateX(-100%); box-shadow: var(--shadow-lg); }
+  body.drawer-open .sidebar { transform: translateX(0) !important; }
   .sidebar-mobile-tools { display: flex; }
   .reader-main { margin-left: 0 !important; padding: 0.9rem 0.75rem 3.5rem; }
   .hide-sm { display: none; }
@@ -365,7 +371,8 @@ async function loadCheats() {
   else document.body.classList.toggle("sidebar-hidden");
 };""",
         """document.getElementById("btn-menu").onclick = () => {
-  if (window.innerWidth <= 1024) {
+  const isDrawerMode = window.matchMedia ? window.matchMedia("(max-width: 1024px)").matches : (window.innerWidth <= 1024);
+  if (isDrawerMode) {
     document.body.classList.remove("sidebar-hidden");
     document.body.classList.toggle("drawer-open");
   } else {
@@ -559,12 +566,12 @@ if ("serviceWorker" in navigator) {
 {head_diag_js}
 </script>
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=20261214">
 <script defer src="vendor/katex/katex.min.js"></script>
 <script defer src="vendor/katex/contrib/auto-render.min.js"></script>
 <script defer src="vendor/marked.min.js"></script>
 <script defer src="vendor/purify.min.js"></script>
-<script defer src="js/app.js"></script>
+<script defer src="js/app.js?v=20261214"></script>
 </head>
 <body>
 {body_html}
@@ -591,14 +598,14 @@ if ("serviceWorker" in navigator) {
     }
     open(os.path.join(OUT_DIR, "manifest.webmanifest"), "w", encoding="utf-8").write(json.dumps(pwa_manifest, indent=2))
 
-    # 6c. Write offline-first Service Worker (sw.js)
-    sw_js = """const CACHE_NAME = "tnpsc-ctse-v2";
+    # 6c. Write Network-First (shell) + Cache-First (data/vendor) Service Worker (sw.js)
+    sw_js = """const CACHE_NAME = "tnpsc-ctse-v3";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./css/app.css",
-  "./js/app.js",
+  "./css/app.css?v=20261214",
+  "./js/app.js?v=20261214",
   "./icons/favicon-32.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -625,6 +632,20 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+  const isShell = url.pathname === "/" || url.pathname.endsWith(".html") || url.pathname.includes("/css/") || url.pathname.includes("/js/");
+  if (isShell) {
+    event.respondWith(
+      fetch(event.request).then((resp) => {
+        if (resp && resp.status === 200 && resp.type === "basic") {
+          const clone = resp.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return resp;
+      }).catch(() => caches.match(event.request))
+    );
+    return;
+  }
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
@@ -641,7 +662,7 @@ self.addEventListener("fetch", (event) => {
 """
     open(os.path.join(OUT_DIR, "sw.js"), "w", encoding="utf-8").write(sw_js)
 
-    # 7. Write Cloudflare Pages _headers
+    # 7. Write Cloudflare Pages _headers (NEVER immutable on unhashed CSS/JS!)
     headers_txt = """/index.html
   Cache-Control: no-cache
 
@@ -651,16 +672,16 @@ self.addEventListener("fetch", (event) => {
 /manifest.webmanifest
   Cache-Control: no-cache
 
-/data/*
-  Cache-Control: public, max-age=31536000, immutable
-
-/vendor/*
-  Cache-Control: public, max-age=31536000, immutable
-
 /css/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: no-cache
 
 /js/*
+  Cache-Control: no-cache
+
+/data/*
+  Cache-Control: public, max-age=86400
+
+/vendor/*
   Cache-Control: public, max-age=31536000, immutable
 
 /*

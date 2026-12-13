@@ -162,7 +162,8 @@ document.getElementById("btn-font-inc").onclick = () => changeFontSize(1);
 document.getElementById("m-btn-fdec").onclick = () => changeFontSize(-1);
 document.getElementById("m-btn-finc").onclick = () => changeFontSize(1);
 document.getElementById("btn-menu").onclick = () => {
-  if (window.innerWidth <= 1024) {
+  const isDrawerMode = window.matchMedia ? window.matchMedia("(max-width: 1024px)").matches : (window.innerWidth <= 1024);
+  if (isDrawerMode) {
     document.body.classList.remove("sidebar-hidden");
     document.body.classList.toggle("drawer-open");
   } else {
