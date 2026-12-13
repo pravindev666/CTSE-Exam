@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>TNPSC CTSE-II Complete Unified Master Workstation (Code 398 + Code 503)</title>
+<script>
+window.__diag = {
+  bootStartMs: Date.now(),
+  bootEndMs: null,
+  parseEvents: [],
+  parsedCount: 0,
+  jsErrors: [],
+  rejections: [],
+  failedStages: [],
+  localStorageAvailable: null,
+  recordParse: function(id, chars, ms, released) {
+    this.parsedCount++;
+    if (this.parseEvents.length < 150) this.parseEvents.push({ id: id, chars: chars, ms: ms, released: !!released });
+  }
+};
+window.addEventListener("error", function(e) {
+  window.__diag.jsErrors.push({ msg: e.message || "Script error", src: e.filename || "", line: e.lineno || 0 });
+  if (typeof window.__showDiagFailure === "function") window.__showDiagFailure();
+});
+window.addEventListener("unhandledrejection", function(e) {
+  var r = e && e.reason;
+  window.__diag.rejections.push(r && r.message ? r.message : String(r));
+  if (typeof window.__showDiagFailure === "function") window.__showDiagFailure();
+});
+</script>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/app.css">
+<script defer src="vendor/katex/katex.min.js"></script>
+<script defer src="vendor/katex/contrib/auto-render.min.js"></script>
+<script defer src="vendor/marked.min.js"></script>
+<script defer src="vendor/purify.min.js"></script>
+<script defer src="js/app.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <button class="tbtn tbtn-icon" id="btn-menu" title="Toggle Navigation">☰</button>
+  <div class="brand-wrap">
+    <div class="brand-logo">CTSE</div>
+    <div style="min-width:0">
+      <div class="brand-title">TNPSC CTSE-II Master Workstation</div>
+      <span class="brand-sub">Offline Single-File · Calibrated P(q) · All Civil + GS + Maths + Bilingual Tamil · 365 SM-2 · 19 CBTs</span>
+    </div>
+  </div>
+  <div class="topbar-spacer"></div>
+  <button class="tbtn" id="btn-search" title="Global Search (Ctrl+K)">🔍 <span class="hide-sm">Search</span></button>
+  <button class="tbtn" id="btn-cheats" title="Formulas & Tamil Cheats (Shift+F)">📋 <span class="hide-sm">Formulas</span></button>
+  <button class="tbtn hide-sm" id="btn-rough">✏️ Rough</button>
+  <button class="tbtn hide-sm" id="btn-diag" title="Mobile Diagnostics">🩺 Diag</button>
+  <button class="timer-pill hide-sm" id="btn-timer">⏱️ 180:00</button>
+  <button class="tbtn tbtn-icon hide-sm" id="btn-font-dec">A−</button>
+  <button class="tbtn tbtn-icon hide-sm" id="btn-font-inc">A+</button>
+  <button class="tbtn tbtn-icon" id="btn-theme" title="Light/Dark">🌙</button>
+  <button class="tbtn tbtn-icon hide-sm" onclick="window.print()" title="Print / PDF">🖨️</button>
+</header>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-top">
+      <div class="prog-row"><span>Mastery Progress</span><span id="prog-text">0 / 0</span></div>
+      <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+      <input type="text" class="sidebar-filter" id="nav-filter" placeholder="Filter Civil, Polity, Sandhi, Predicted..." autocomplete="off">
+    </div>
+    <nav class="nav-scroll" id="nav-list"></nav>
+    <div class="sidebar-mobile-tools">
+      <button class="qbtn" id="m-btn-rough">✏️ Rough</button>
+      <button class="qbtn" id="m-btn-fdec">A−</button>
+      <button class="qbtn" id="m-btn-finc">A+</button>
+      <button class="qbtn" id="m-btn-timer">⏱️ Timer</button>
+      <button class="qbtn" id="m-btn-diag">🩺 Diag</button>
+    </div>
+  </aside>
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+
+  <main class="reader-main">
+    <div class="reader-inner">
+      <div class="diag-fail-bar" id="diag-fail-bar">
+        <span id="diag-fail-msg">⚠️ Startup diagnostic alert</span>
+        <button class="qbtn" id="btn-open-diag-alert">🩺 View Diagnostics</button>
+      </div>
+      <div class="chapter-hero" id="chapter-hero"></div>
+      <article class="article" id="article-body">
+        <div class="loading-card" id="boot-fallback">
+          ⚡ Loading TNPSC CTSE-II Master Workstation...<br>
+          <span style="font-size:0.78rem; font-weight:400; display:inline-block; margin-top:6px;">If this stays stuck on Android, make sure you opened the file with <b>Google Chrome</b> (not Android's built-in "HTML Viewer", which blocks JavaScript).</span>
+        </div>
+        <noscript><div class="math-diag-banner">⚠️ JavaScript is disabled in this viewer. Open this HTML file in <b>Google Chrome</b> (Android's built-in HTML Viewer blocks JavaScript).</div></noscript>
+      </article>
+    </div>
+  </main>
+
+  <aside class="right-toc">
+    <div class="toc-hdr">On This Page</div>
+    <ul class="toc-list" id="toc-list"></ul>
+  </aside>
+</div>
+
+<aside class="formula-drawer" id="cheat-drawer">
+  <div class="search-head">
+    <strong style="flex:1; font-size:0.9rem;">📋 Civil, GS, Maths & Tamil Quick-Formula Drawer</strong>
+    <button class="qbtn" id="btn-close-cheats">✕</button>
+  </div>
+  <div class="qf-tabs" id="cheat-tabs"></div>
+  <div class="qf-body" id="cheat-body"></div>
+</aside>
+
+<div class="modal-bg" id="search-modal">
+  <div class="search-modal">
+    <div class="search-head">
+      <span>🔍</span>
+      <input type="text" class="search-input" id="search-input" placeholder="Search any IS code, formula, Tamil rule, Article, or 2,468 MCQs...">
+      <button class="qbtn" id="btn-close-search">Esc</button>
+    </div>
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="rough-modal">
+  <div class="search-modal" style="padding:1rem; gap:0.7rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong>✏️ Zero-Calculator Rough Sheet</strong>
+      <div style="display:flex; gap:6px;">
+        <button class="qbtn" id="rough-clear">Clear</button>
+        <button class="qbtn" id="btn-close-rough">Close</button>
+      </div>
+    </div>
+    <canvas id="scratch-canvas" width="760" height="320"></canvas>
+  </div>
+</div>
+
+<div class="modal-bg" id="diag-modal">
+  <div class="search-modal" style="padding:1rem; gap:0.7rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+      <strong>🩺 Mobile &amp; Offline Diagnostics</strong>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="qbtn" id="diag-copy">📋 Copy Report</button>
+        <button class="qbtn" id="diag-export">⬇ Export JSON</button>
+        <button class="qbtn" id="btn-close-diag">Close</button>
+      </div>
+    </div>
+    <pre class="diag-pre" id="diag-output">Collecting diagnostics...</pre>
+  </div>
+</div>
+</body>
+</html>
