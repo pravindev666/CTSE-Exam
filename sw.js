@@ -1,10 +1,10 @@
-const CACHE_NAME = "tnpsc-ctse-v3";
+const CACHE_NAME = "tnpsc-ctse-v4";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./css/app.css?v=20261214",
-  "./js/app.js?v=20261214",
+  "./css/app.css?v=20261214b",
+  "./js/app.js?v=20261214b",
   "./icons/favicon-32.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

@@ -566,12 +566,12 @@ if ("serviceWorker" in navigator) {
 {head_diag_js}
 </script>
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
-<link rel="stylesheet" href="css/app.css?v=20261214">
+<link rel="stylesheet" href="css/app.css?v=20261214b">
 <script defer src="vendor/katex/katex.min.js"></script>
 <script defer src="vendor/katex/contrib/auto-render.min.js"></script>
 <script defer src="vendor/marked.min.js"></script>
 <script defer src="vendor/purify.min.js"></script>
-<script defer src="js/app.js?v=20261214"></script>
+<script defer src="js/app.js?v=20261214b"></script>
 </head>
 <body>
 {body_html}
@@ -599,13 +599,13 @@ if ("serviceWorker" in navigator) {
     open(os.path.join(OUT_DIR, "manifest.webmanifest"), "w", encoding="utf-8").write(json.dumps(pwa_manifest, indent=2))
 
     # 6c. Write Network-First (shell) + Cache-First (data/vendor) Service Worker (sw.js)
-    sw_js = """const CACHE_NAME = "tnpsc-ctse-v3";
+    sw_js = """const CACHE_NAME = "tnpsc-ctse-v4";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./css/app.css?v=20261214",
-  "./js/app.js?v=20261214",
+  "./css/app.css?v=20261214b",
+  "./js/app.js?v=20261214b",
   "./icons/favicon-32.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

@@ -937,7 +937,8 @@ document.getElementById("rough-clear").onclick = () => ctx.clearRect(0,0,cv.widt
 const gp = e => { const r = cv.getBoundingClientRect(), p = e.touches?e.touches[0]:e; return {x:(p.clientX-r.left)*(cv.width/r.width), y:(p.clientY-r.top)*(cv.height/r.height)}; };
 cv.onmousedown = cv.ontouchstart = e => { draw = true; const p = gp(e); ctx.beginPath(); ctx.moveTo(p.x,p.y); };
 cv.onmousemove = cv.ontouchmove = e => { if (!draw) return; e.preventDefault(); const p = gp(e); ctx.lineWidth=2.2; ctx.strokeStyle="#0f172a"; ctx.lineTo(p.x,p.y); ctx.stroke(); };
-window.onmouseup = window.ontouchend = () => draw = false;
+window.addEventListener("mouseup", () => { draw = false; });
+window.addEventListener("touchend", () => { draw = false; }, { passive: true });
 
 let tSec = 10800, tInt = null;
 function toggleStudyTimer() {
