@@ -233,3 +233,22 @@ select.qbtn { min-width: 0; text-overflow: ellipsis; overflow: hidden; }
   .modal-bg { padding: 3.8rem 0.5rem 1rem; }
 }
 @media print { .topbar, .sidebar, .drawer-backdrop, .right-toc, .formula-drawer, .modal-bg { display: none !important; } .reader-main { margin: 0 !important; padding: 0 !important; } }
+
+/* --- Cloudflare Pages / PWA: Table readability, TOC toggle & dynamic screen scaling --- */
+.article table, .article th, .article td { overflow-wrap: normal; word-break: normal; }
+.article th { white-space: normal; }
+body.toc-hidden .right-toc { display: none; }
+body.toc-hidden .reader-main { margin-right: 0; }
+body.toc-hidden, body.sidebar-hidden { --content-max: 1140px; }
+body.toc-hidden.sidebar-hidden { --content-max: 1360px; }
+.toc-hdr-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 0.55rem; }
+.toc-hdr-row .toc-hdr { margin-bottom: 0; }
+@media (min-width: 1520px) { :root { --content-max: 1060px; } }
+@media (max-width: 1279px) { #btn-toc { display: none; } }
+@media (max-width: 1024px) {
+  .sidebar { transform: translateX(-100%); }
+  body.drawer-open .sidebar { transform: translateX(0); }
+  .sidebar-mobile-tools { display: flex; }
+  .reader-main { margin-left: 0 !important; padding: 0.9rem 0.75rem 3.5rem; }
+  .hide-sm { display: none; }
+}

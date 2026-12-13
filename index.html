@@ -3,7 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b1120">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TNPSC CTSE">
 <title>TNPSC CTSE-II Complete Unified Master Workstation (Code 398 + Code 503)</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="shortcut icon" href="favicon.ico">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <script>
 window.__diag = {
   bootStartMs: Date.now(),
@@ -56,6 +65,7 @@ window.addEventListener("unhandledrejection", function(e) {
   <button class="tbtn tbtn-icon hide-sm" id="btn-font-dec">A−</button>
   <button class="tbtn tbtn-icon hide-sm" id="btn-font-inc">A+</button>
   <button class="tbtn tbtn-icon" id="btn-theme" title="Light/Dark">🌙</button>
+  <button class="tbtn hide-sm" id="btn-toc" title="Hide/Show On This Page">📑 <span class="hide-sm">TOC</span></button>
   <button class="tbtn tbtn-icon hide-sm" onclick="window.print()" title="Print / PDF">🖨️</button>
 </header>
 
@@ -95,7 +105,7 @@ window.addEventListener("unhandledrejection", function(e) {
   </main>
 
   <aside class="right-toc">
-    <div class="toc-hdr">On This Page</div>
+    <div class="toc-hdr-row"><div class="toc-hdr">On This Page</div><button class="qbtn" id="btn-hide-toc" style="min-height:26px;padding:2px 7px;font-size:0.7rem;" title="Hide On This Page">✕</button></div>
     <ul class="toc-list" id="toc-list"></ul>
   </aside>
 </div>

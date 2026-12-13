@@ -162,8 +162,13 @@ document.getElementById("btn-font-inc").onclick = () => changeFontSize(1);
 document.getElementById("m-btn-fdec").onclick = () => changeFontSize(-1);
 document.getElementById("m-btn-finc").onclick = () => changeFontSize(1);
 document.getElementById("btn-menu").onclick = () => {
-  if (window.innerWidth <= 900) document.body.classList.toggle("drawer-open");
-  else document.body.classList.toggle("sidebar-hidden");
+  if (window.innerWidth <= 1024) {
+    document.body.classList.remove("sidebar-hidden");
+    document.body.classList.toggle("drawer-open");
+  } else {
+    document.body.classList.remove("drawer-open");
+    document.body.classList.toggle("sidebar-hidden");
+  }
 };
 document.getElementById("drawer-backdrop").onclick = () => document.body.classList.remove("drawer-open");
 
@@ -376,12 +381,23 @@ function buildNav(filterText = "") {
   const doneCnt = MANIFEST.chapters.filter(c => doneMap[c.id]).length;
   document.getElementById("prog-text").textContent = `${doneCnt} / ${MANIFEST.chapters.length}`;
   document.getElementById("prog-fill").style.width = Math.round(100 * doneCnt / Math.max(1, MANIFEST.chapters.length)) + "%";
-  document.querySelectorAll(".nav-item").forEach(b => b.onclick = e => {
-    if (e.target.dataset.chk) { doneMap[e.target.dataset.chk] = !doneMap[e.target.dataset.chk]; lsSet(K_DONE, JSON.stringify(doneMap)); buildNav(document.getElementById("nav-filter").value); return; }
-    openView(b.dataset.id);
-    document.body.classList.remove("drawer-open");
-  });
 }
+document.getElementById("nav-list").onclick = e => {
+  const chk = e.target.closest("[data-chk]");
+  if (chk) {
+    doneMap[chk.dataset.chk] = !doneMap[chk.dataset.chk];
+    lsSet(K_DONE, JSON.stringify(doneMap));
+    buildNav(document.getElementById("nav-filter").value);
+    return;
+  }
+  const item = e.target.closest(".nav-item");
+  if (!item) return;
+  document.body.classList.remove("drawer-open");
+  if (typeof history !== "undefined" && history.replaceState && location.hash && location.hash.startsWith("#sec-")) {
+    try { history.replaceState(null, "", location.pathname + location.search); } catch {}
+  }
+  openView(item.dataset.id);
+};
 
 async function jumpToTextbook(relFile, sectionHeading) {
   const cid = getChapterByRelMap()[relFile];
@@ -1022,6 +1038,21 @@ document.getElementById("diag-export").onclick = () => {
   a.download = "tnpsc_mobile_diagnostics.json";
   a.click();
 };
+
+// TOC toggle (On This Page)
+const tocHiddenInit = lsGet("ctse_m_toc", "0") === "1";
+if (tocHiddenInit) document.body.classList.add("toc-hidden");
+function toggleToc() {
+  const hid = document.body.classList.toggle("toc-hidden");
+  lsSet("ctse_m_toc", hid ? "1" : "0");
+}
+const _bToc = document.getElementById("btn-toc"), _hToc = document.getElementById("btn-hide-toc");
+if (_bToc) _bToc.onclick = toggleToc;
+if (_hToc) _hToc.onclick = toggleToc;
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
 
 (async function bootApp() {
   try {

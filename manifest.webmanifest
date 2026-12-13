@@ -1,0 +1,25 @@
+{
+  "name": "TNPSC CTSE-II Complete Master Workstation",
+  "short_name": "TNPSC CTSE",
+  "description": "Offline-capable TNPSC CTSE-II Civil (Code 398) & Paper I (Code 503) Workstation with 2,468 Ranked MCQs, 19 CBTs, 365 SM-2 Cards & Bilingual Tamil.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -47,10 +47,30 @@ def main():
     shutil.copy2(os.path.join(SRC_VENDOR, "marked.min.js"), os.path.join(OUT_DIR, "vendor", "marked.min.js"))
     shutil.copy2(os.path.join(SRC_VENDOR, "purify.min.js"), os.path.join(OUT_DIR, "vendor", "purify.min.js"))
 
-    # 2. Extract App CSS (the second <style> block, after katex-inline-css)
+    # 2. Extract App CSS and enhance table wrapping, dynamic responsive widths, & TOC toggle
     styles = re.findall(r"<style[^>]*>([\s\S]*?)</style>", raw)
     assert len(styles) == 2, f"Expected 2 <style> blocks, got {len(styles)}"
-    app_css = styles[1].strip() + "\n"
+    app_css = styles[1].strip() + """
+
+/* --- Cloudflare Pages / PWA: Table readability, TOC toggle & dynamic screen scaling --- */
+.article table, .article th, .article td { overflow-wrap: normal; word-break: normal; }
+.article th { white-space: normal; }
+body.toc-hidden .right-toc { display: none; }
+body.toc-hidden .reader-main { margin-right: 0; }
+body.toc-hidden, body.sidebar-hidden { --content-max: 1140px; }
+body.toc-hidden.sidebar-hidden { --content-max: 1360px; }
+.toc-hdr-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 0.55rem; }
+.toc-hdr-row .toc-hdr { margin-bottom: 0; }
+@media (min-width: 1520px) { :root { --content-max: 1060px; } }
+@media (max-width: 1279px) { #btn-toc { display: none; } }
+@media (max-width: 1024px) {
+  .sidebar { transform: translateX(-100%); }
+  body.drawer-open .sidebar { transform: translateX(0); }
+  .sidebar-mobile-tools { display: flex; }
+  .reader-main { margin-left: 0 !important; padding: 0.9rem 0.75rem 3.5rem; }
+  .hide-sm { display: none; }
+}
+"""
     open(os.path.join(OUT_DIR, "css", "app.css"), "w", encoding="utf-8").write(app_css)
 
     # 3. Extract all 88 DATA_* JSON blocks verbatim into data/<id>.json
@@ -73,10 +93,20 @@ def main():
     body_m = re.search(r"<body>([\s\S]*?)<script id=\"DATA_MANIFEST\"", raw)
     assert body_m, "Could not extract HTML body shell!"
     body_html = body_m.group(1).strip()
-    # Update loading fallback text for web/Pages
+    # Update loading fallback text for web/Pages and add TOC toggle button
     body_html = body_html.replace(
         "⚡ Loading TNPSC CTSE-II Master Workstation (Offline Single-File)...",
         "⚡ Loading TNPSC CTSE-II Master Workstation..."
+    )
+    body_html = body_html.replace(
+        '<button class="tbtn tbtn-icon hide-sm" onclick="window.print()" title="Print / PDF">🖨️</button>',
+        '<button class="tbtn hide-sm" id="btn-toc" title="Hide/Show On This Page">📑 <span class="hide-sm">TOC</span></button>\n  <button class="tbtn tbtn-icon hide-sm" onclick="window.print()" title="Print / PDF">🖨️</button>',
+        1,
+    )
+    body_html = body_html.replace(
+        '<div class="toc-hdr">On This Page</div>',
+        '<div class="toc-hdr-row"><div class="toc-hdr">On This Page</div><button class="qbtn" id="btn-hide-toc" style="min-height:26px;padding:2px 7px;font-size:0.7rem;" title="Hide On This Page">✕</button></div>',
+        1,
     )
 
     # 5. Extract head diag script + main app script and adapt to async fetch('./data/*.json')
@@ -328,6 +358,49 @@ async function loadCheats() {
     assert old_katex in app_js, "ensureKatex anchor not found!"
     app_js = app_js.replace(old_katex, new_katex, 1)
 
+    # Bulletproof mobile/tablet drawer breakpoint (<= 1024px) + event delegation on #nav-list
+    app_js = app_js.replace(
+        """document.getElementById("btn-menu").onclick = () => {
+  if (window.innerWidth <= 900) document.body.classList.toggle("drawer-open");
+  else document.body.classList.toggle("sidebar-hidden");
+};""",
+        """document.getElementById("btn-menu").onclick = () => {
+  if (window.innerWidth <= 1024) {
+    document.body.classList.remove("sidebar-hidden");
+    document.body.classList.toggle("drawer-open");
+  } else {
+    document.body.classList.remove("drawer-open");
+    document.body.classList.toggle("sidebar-hidden");
+  }
+};""",
+        1,
+    )
+    app_js = app_js.replace(
+        """  document.querySelectorAll(".nav-item").forEach(b => b.onclick = e => {
+    if (e.target.dataset.chk) { doneMap[e.target.dataset.chk] = !doneMap[e.target.dataset.chk]; lsSet(K_DONE, JSON.stringify(doneMap)); buildNav(document.getElementById("nav-filter").value); return; }
+    openView(b.dataset.id);
+    document.body.classList.remove("drawer-open");
+  });
+}""",
+        """}
+document.getElementById("nav-list").onclick = e => {
+  const chk = e.target.closest("[data-chk]");
+  if (chk) {
+    doneMap[chk.dataset.chk] = !doneMap[chk.dataset.chk];
+    lsSet(K_DONE, JSON.stringify(doneMap));
+    buildNav(document.getElementById("nav-filter").value);
+    return;
+  }
+  const item = e.target.closest(".nav-item");
+  if (!item) return;
+  document.body.classList.remove("drawer-open");
+  if (typeof history !== "undefined" && history.replaceState && location.hash && location.hash.startsWith("#sec-")) {
+    try { history.replaceState(null, "", location.pathname + location.search); } catch {}
+  }
+  openView(item.dataset.id);
+};""",
+        1,
+    )
     # Make renderMd async (awaits loadSvgs when needed)
     app_js = app_js.replace("function renderMd(el, mdText, relPath, mmdSvgs) {", "async function renderMd(el, mdText, relPath, mmdSvgs) {", 1)
     app_js = app_js.replace("const svgs = loadSvgs().filter(", "const svgs = (await loadSvgs()).filter(", 1)
@@ -432,7 +505,22 @@ async function loadCheats() {
   throw e;
 }"""
 
-    new_boot_tail = """(async function bootApp() {
+    new_boot_tail = """// TOC toggle (On This Page)
+const tocHiddenInit = lsGet("ctse_m_toc", "0") === "1";
+if (tocHiddenInit) document.body.classList.add("toc-hidden");
+function toggleToc() {
+  const hid = document.body.classList.toggle("toc-hidden");
+  lsSet("ctse_m_toc", hid ? "1" : "0");
+}
+const _bToc = document.getElementById("btn-toc"), _hToc = document.getElementById("btn-hide-toc");
+if (_bToc) _bToc.onclick = toggleToc;
+if (_hToc) _hToc.onclick = toggleToc;
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+
+(async function bootApp() {
   try {
     MANIFEST = await fetchJson("DATA_MANIFEST");
     await openView("ws-pred", true);
@@ -451,13 +539,22 @@ async function loadCheats() {
 
     open(os.path.join(OUT_DIR, "js", "app.js"), "w", encoding="utf-8").write(app_js + "\n")
 
-    # 6. Write lean index.html
+    # 6. Write lean index.html with PWA manifest, theme-color, favicons & touch icons
     index_html = f"""<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b1120">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TNPSC CTSE">
 <title>TNPSC CTSE-II Complete Unified Master Workstation (Code 398 + Code 503)</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="shortcut icon" href="favicon.ico">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <script>
 {head_diag_js}
 </script>
@@ -476,8 +573,82 @@ async function loadCheats() {
 """
     open(os.path.join(OUT_DIR, "index.html"), "w", encoding="utf-8").write(index_html)
 
+    # 6b. Write PWA manifest.webmanifest
+    pwa_manifest = {
+        "name": "TNPSC CTSE-II Complete Master Workstation",
+        "short_name": "TNPSC CTSE",
+        "description": "Offline-capable TNPSC CTSE-II Civil (Code 398) & Paper I (Code 503) Workstation with 2,468 Ranked MCQs, 19 CBTs, 365 SM-2 Cards & Bilingual Tamil.",
+        "start_url": "./",
+        "scope": "./",
+        "display": "standalone",
+        "orientation": "any",
+        "background_color": "#0b1120",
+        "theme_color": "#0b1120",
+        "icons": [
+            {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+            {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+        ]
+    }
+    open(os.path.join(OUT_DIR, "manifest.webmanifest"), "w", encoding="utf-8").write(json.dumps(pwa_manifest, indent=2))
+
+    # 6c. Write offline-first Service Worker (sw.js)
+    sw_js = """const CACHE_NAME = "tnpsc-ctse-v2";
+const CORE_ASSETS = [
+  "./",
+  "./index.html",
+  "./manifest.webmanifest",
+  "./css/app.css",
+  "./js/app.js",
+  "./icons/favicon-32.png",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./vendor/katex/katex.min.css",
+  "./vendor/katex/katex.min.js",
+  "./vendor/katex/contrib/auto-render.min.js",
+  "./vendor/marked.min.js",
+  "./vendor/purify.min.js",
+  "./data/DATA_MANIFEST.json"
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      if (cached) return cached;
+      return fetch(event.request).then((resp) => {
+        if (resp && resp.status === 200 && resp.type === "basic") {
+          const clone = resp.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return resp;
+      });
+    })
+  );
+});
+"""
+    open(os.path.join(OUT_DIR, "sw.js"), "w", encoding="utf-8").write(sw_js)
+
     # 7. Write Cloudflare Pages _headers
     headers_txt = """/index.html
+  Cache-Control: no-cache
+
+/sw.js
+  Cache-Control: no-cache
+
+/manifest.webmanifest
   Cache-Control: no-cache
 
 /data/*

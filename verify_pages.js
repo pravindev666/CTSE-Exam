@@ -231,6 +231,22 @@ async function runChromiumTest() {
         await ensureCheatsUi();
         if (document.querySelectorAll('#cheat-tabs .qbtn').length !== 13) throw new Error('Missing cheat tabs');
         document.getElementById('btn-close-cheats').click();
+        // Verify TOC toggle & table word-break protection
+        await openView('ch-12');
+        const tdStyle = document.querySelector('#article-body td') ? getComputedStyle(document.querySelector('#article-body td')).overflowWrap : 'normal';
+        if (tdStyle !== 'normal') throw new Error('Table td overflowWrap is not normal: ' + tdStyle);
+        document.getElementById('btn-toc')?.click();
+        if (!document.body.classList.contains('toc-hidden')) throw new Error('TOC toggle did not hide right-toc');
+        document.getElementById('btn-toc')?.click();
+        // Verify mobile & tablet sandwich menu + topic switch (event delegation)
+        document.getElementById('btn-menu')?.click();
+        if (!document.body.classList.contains('drawer-open')) throw new Error('Sandwich btn-menu did not open mobile drawer');
+        document.querySelector('.nav-item[data-id="ch-19"]')?.click();
+        await new Promise(r => setTimeout(r, 300));
+        if (document.body.classList.contains('drawer-open')) throw new Error('Drawer did not close after topic click');
+        if (!document.querySelector('#chapter-hero h1')?.textContent.includes('Polity') && !document.querySelector('#chapter-hero h1')?.textContent.includes('Unit')) {
+          throw new Error('Topic did not switch via nav-item click');
+        }
         out.diag = window.__buildDiagReport();
         return out;
       })()`,
